@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khatba AI - منصة الزواج الشرعي</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        :root {
+            --primary: #d63384;
+            --secondary: #6f42c1;
+            --bg-gradient: linear-gradient(135deg, #fff0f6 0%, #e0cffc 100%);
+            --white: #ffffff;
+            --text-dark: #343a40;
+            --text-light: #6c757d;
+            --shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-gradient);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-dark);
+            min-height: 100vh;
+        }
+
+        .app-container {
+            max-width: 650px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: 30px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 { margin: 0; font-size: 24px; letter-spacing: 1px; }
+        .header span { font-size: 13px; opacity: 0.9; font-weight: normal; }
+
+        /* Navigation */
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            padding: 10px;
+            gap: 10px;
+        }
+        .tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 15px;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+        }
+        .tab.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transform: translateY(-2px);
+        }
+
+        /* Content */
+        .content { padding: 30px 20px; display: none; animation: fadeIn 0.5s; }
+        .content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Form Elements */
+        .section-title {
+            color: var(--secondary);
+            font-size: 16px;
+            font-weight: bold;
+            margin: 25px 0 15px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: 2px solid #f1f3f5;
+            background: #f8f9fa;
+            font-size: 14px;
+            transition: 0.3s;
+            box-sizing: border-box;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+            background: white;
+            outline: none;
+        }
+
+        /* Upload Image Box */
+        .upload-box {
+            border: 2px dashed #ccc;
+            padding: 20px;
+            text-align: center;
+            border-radius: 15px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: 0.3s;
+        }
+        .upload-box:hover { border-color: var(--primary); background: #fff0f6; }
+        .img-preview { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary); display: none; margin: 10px auto; }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 16px;
+            width: 100%;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 25px;
+            box-shadow: 0 4px 15px rgba(214, 51, 132, 0.3);
+            transition: transform 0.2s;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-whatsapp { background: #25D366; box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3); margin-top: 10px; font-size: 14px; }
+        .btn-admin { background: #343a40; box-shadow: none; }
+
+        /* Cards */
+        .match-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            border: 1px solid #eee;
+            position: relative;
+            overflow: hidden;
+        }
+        .match-card::before {
+            content: ''; position: absolute; top: 0; right: 0; width: 6px; height: 100%; background: var(--primary);
+        }
+        .match-info { font-size: 13px; color: #666; margin: 5px 0; line-height: 1.6; }
+        .locked-badge {
+            background: #ffebee; color: #c62828; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: bold;
+            display: inline-block; margin-top: 10px; width: 100%; text-align: center; box-sizing: border-box;
+        }
+
+        /* Admin Section */
+        .admin-entry { border-bottom: 1px solid #eee; padding: 15px 0; font-size: 13px; }
+        .admin-entry b { color: var(--secondary); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>💍 KHATBA AI</h1>
+        <span>منصة التوفيق الموثقة - بإشراف الإدارة</span>
+    </div>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('reg')">إنشاء ملف</div>
+        <div class="tab" onclick="switchTab('search')">بحث ومطابقة</div>
+        <div class="tab" onclick="switchTab('admin')">الإدارة</div>
+    </div>
+
+    <div id="reg" class="content active">
+        
+        <div class="upload-box" onclick="document.getElementById('r_photo_file').click()">
+            📷 اضغط لرفع صورة شخصية / البطاقة
+            <input type="file" id="r_photo_file" accept="image/*" hidden onchange="previewImage()">
+            <img id="img_view" class="img-preview">
+        </div>
+
+        <div class="section-title">🔐 البيانات الأساسية</div>
+        <input type="number" id="r_phone" placeholder="رقم الهاتف (اسم المستخدم)">
+        <input type="password" id="r_pass" placeholder="كلمة السر">
+        <input type="text" id="r_name" placeholder="الاسم الثلاثي">
+        <label>تاريخ الميلاد:</label>
+        <input type="date" id="r_dob">
+        <label>الجنس:</label>
+        <select id="r_gender"><option value="عريس">عريس</option><option value="عروسة">عروسة</option></select>
+
+        <div class="section-title">⛔ المحددات القاطعة (الفلاتر)</div>
+        <label>السكن المتوفر / المطلوب:</label>
+        <select id="r_home">
+            <option value="owned">شقة تمليك</option>
+            <option value="family_owned">شقة تمليك في بيت العائلة</option>
+            <option value="rent">شقة إيجار</option>
+            <option value="other">غير ما سبق</option>
+        </select>
+
+        <label>التدخين:</label>
+        <select id="r_smoke"><option value="no">غير مدخن</option><option value="yes">مدخن</option><option value="maybe">لا يهم</option></select>
+        
+        <label>عمل المرأة:</label>
+        <select id="r_work"><option value="yes">أؤيد العمل</option><option value="no">لا أؤيد العمل</option><option value="maybe">حسب الاتفاق</option></select>
+
+        <label>الإنجاب:</label>
+        <select id="r_kids"><option value="yes">أرغب</option><option value="no">لا أرغب</option><option value="maybe">مؤجل</option></select>
+
+        <div class="section-title">📝 تفاصيل الملف الشخصي</div>
+        <label>الحالة الاجتماعية:</label>
+        <select id="r_marital"><option>أعزب / آنسة</option><option>مطلق / مطلقة</option><option>أرمل / أرملة</option></select>
+        
+        <div style="display:flex; gap:10px;">
+            <input type="number" id="r_height" placeholder="الطول (سم)">
+            <input type="number" id="r_weight" placeholder="الوزن (كجم)">
+        </div>
+        
+        <label>لون البشرة:</label>
+        <select id="r_skin"><option>أبيض</option><option>قمحي</option><option>أسمر</option></select>
+        
+        <input type="text" id="r_edu" placeholder="المؤهل الدراسي">
+        <input type="text" id="r_job" placeholder="الوظيفة الحالية">
+        
+        <label>الالتزام الديني:</label>
+        <select id="r_rel"><option>ملتزم جداً</option><option>ملتزم وسط</option><option>غير ملتزم</option></select>
+        
+        <label>المستوى المادي:</label>
+        <select id="r_inc"><option>ممتاز</option><option>جيد جداً</option><option>متوسط</option></select>
+
+        <div class="section-title">💬 تحدث عن نفسك</div>
+        <textarea id="r_about" rows="3" placeholder="اكتب نبذة عن شخصيتك وطباعك..."></textarea>
+        <textarea id="r_partner" rows="3" placeholder="ما هي المواصفات التي تبحث عنها في شريك حياتك؟"></textarea>
+
+        <button class="btn" onclick="saveProfile()">حفظ واعتماد الملف</button>
+    </div>
+
+    <div id="search" class="content">
+        <div class="section-title">🔑 تسجيل الدخول للبحث</div>
+        <input type="number" id="l_phone" placeholder="رقم الهاتف">
+        <input type="password" id="l_pass" placeholder="كلمة السر">
+        <button class="btn" onclick="findMatches()">دخول وعرض المتوافقين</button>
+        <div id="results_area" style="margin-top:30px"></div>
+    </div>
+
+    <div id="admin" class="content">
+        <div class="section-title">🛡️ لوحة تحكم الإدارة</div>
+        <input type="password" id="admin_key" placeholder="كلمة سر الإدارة">
+        <button class="btn btn-admin" onclick="openAdminPanel()">عرض قاعدة البيانات</button>
+        <div id="admin_data" style="margin-top:20px"></div>
+    </div>
+
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDSisCSCx_KzlzuHvmjv8FDGhLjYoef_J4",
+        databaseURL: "https://khatba-ai-default-rtdb.firebaseio.com",
+        projectId: "khatba-ai"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    
+    let userPhoto = "";
+
+    function switchTab(id) {
+        document.querySelectorAll('.content').forEach(d => d.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function previewImage() {
+        const file = document.getElementById('r_photo_file').files[0];
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            userPhoto = reader.result;
+            const img = document.getElementById('img_view');
+            img.src = userPhoto;
+            img.style.display = "block";
+        };
+        if(file) reader.readAsDataURL(file);
+    }
+
+    function saveProfile() {
+        const p = document.getElementById('r_phone').value;
+        const pass = document.getElementById('r_pass').value;
+        
+        if(!p || !pass) return alert("يرجى إدخال رقم الهاتف وكلمة السر");
+
+        const data = {
+            phone: p, pass: pass,
+            name: document.getElementById('r_name').value,
+            dob: document.getElementById('r_dob').value,
+            gender: document.getElementById('r_gender').value,
+            home: document.getElementById('r_home').value, // Housing Logic Update
+            smoke: document.getElementById('r_smoke').value,
+            work: document.getElementById('r_work').value,
+            kids: document.getElementById('r_kids').value,
+            marital: document.getElementById('r_marital').value,
+            height: document.getElementById('r_height').value,
+            weight: document.getElementById('r_weight').value,
+            skin: document.getElementById('r_skin').value,
+            edu: document.getElementById('r_edu').value,
+            job: document.getElementById('r_job').value,
+            rel: document.getElementById('r_rel').value,
+            inc: document.getElementById('r_inc').value,
+            about: document.getElementById('r_about').value,
+            partner: document.getElementById('r_partner').value,
+            photo: userPhoto
+        };
+
+        db.ref('v10_users/' + p).set(data).then(() => {
+            alert("تم حفظ الملف بنجاح! يمكنك الآن البحث.");
+            switchTab('search');
+            document.getElementById('l_phone').value = p;
+        });
+    }
+
+    function findMatches() {
+        const p = document.getElementById('l_phone').value;
+        const pass = document.getElementById('l_pass').value;
+        const area = document.getElementById('results_area');
+
+        db.ref('v10_users/' + p).once('value', snap => {
+            if(!snap.exists() || snap.val().pass !== pass) return alert("بيانات الدخول غير صحيحة");
+            
+            const me = snap.val();
+            area.innerHTML = `<h3 style="color:var(--secondary)">أهلاً ${me.name}، النتائج المتوافقة:</h3>`;
+
+            db.ref('v10_users/').once('value', all => {
+                let count = 0;
+                all.forEach(sub => {
+                    const other = sub.val();
+                    if(other.gender !== me.gender) {
+                        // Strict Filtering Logic
+                        let block = false;
+                        
+                        // Housing Strict Match (must match exactly or be "other")
+                        // If one says "Rent", other must say "Rent" or "Other". 
+                        // Note: This is strict based on user request.
+                        if(me.home !== 'other' && other.home !== 'other' && me.home !== other.home) block = true;
+
+                        if(me.smoke !== 'maybe' && other.smoke !== 'maybe' && me.smoke !== other.smoke) block = true;
+                        if(me.work !== 'maybe' && other.work !== 'maybe' && me.work !== other.work) block = true;
+                        if(me.kids !== 'maybe' && other.kids !== 'maybe' && me.kids !== other.kids) block = true;
+
+                        if(!block) {
+                            count++;
+                            area.innerHTML += `
+                                <div class="match-card">
+                                    <img src="${other.photo || 'https://via.placeholder.com/100'}" class="img-preview" style="display:block">
+                                    <div style="text-align:center">
+                                        <strong style="font-size:18px; color:var(--primary)">${other.name}</strong>
+                                        <div class="match-info">
+                                            ${calculateAge(other.dob)} سنة | ${translateHome(other.home)}<br>
+                                            ${other.edu} | ${other.job}
+                                        </div>
+                                    </div>
+                                    <hr style="border:0; border-top:1px solid #eee; margin:10px 0">
+                                    <div class="match-info">
+                                        <b>عن الشخص:</b> ${other.about}<br>
+                                        <b style="color:var(--secondary)">المواصفات المطلوبة:</b> ${other.partner}
+                                    </div>
+                                    <div class="locked-badge">📞 رقم الهاتف محجوب للحفاظ على الخصوصية</div>
+                                    <a href="https://wa.me/201156881766?text=أرغب في التواصل مع العضو: ${other.name} (${sub.key})" target="_blank" class="btn btn-whatsapp">تواصل مع الإدارة لطلب الرقم</a>
+                                </div>
+                            `;
+                        }
+                    }
+                });
+                if(count === 0) area.innerHTML += "<p style='text-align:center; color:#777'>لا توجد نتائج مطابقة تماماً لشروطك حالياً.</p>";
+            });
+        });
+    }
+
+    function openAdminPanel() {
+        if(document.getElementById('admin_key').value !== "hamdi2026") return alert("كلمة المرور خاطئة");
+        const div = document.getElementById('admin_data');
+        div.innerHTML = "جاري التحميل...";
+        
+        db.ref('v10_users/').once('value', snap => {
+            div.innerHTML = "";
+            snap.forEach(child => {
+                const u = child.val();
+                div.innerHTML += `
+                    <div class="admin-entry">
+                        <b>${u.name}</b> (${u.gender}) - ${calculateAge(u.dob)} سنة<br>
+                        📱 موبايل: ${child.key}<br>
+                        🔑 باسوورد: ${u.pass}<br>
+                        🏠 سكن: ${translateHome(u.home)}
+                    </div>
+                `;
+            });
+        });
+    }
+
+    // Helper Functions
+    function calculateAge(dob) {
+        if(!dob) return "??";
+        return new Date().getFullYear() - new Date(dob).getFullYear();
+    }
+
+    function translateHome(val) {
+        if(val === 'owned') return 'شقة تمليك';
+        if(val === 'family_owned') return 'تمليك بيت عيلة';
+        if(val === 'rent') return 'شقة إيجار';
+        return 'سكن آخر';
+    }
+</script>
+</body>
+</html>
